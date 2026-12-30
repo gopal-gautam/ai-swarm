@@ -25,9 +25,9 @@ jobs:
     outputs:
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
-      installer: ${{ steps.meta.outputs.installer }}
-      installer_sha256: ${{ steps.meta.outputs.installer_sha256 }}
-      installer_url: ${{ steps.meta.outputs.installer_url }}
+      installer: ${{ steps.sums.outputs.installer }}
+      installer_sha256: ${{ steps.sums.outputs.installer_sha256 }}
+      installer_url: ${{ steps.sums.outputs.installer_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,6 +61,7 @@ jobs:
         run: npx electron-builder --win nsis portable --publish never
 
       - name: Checksums
+        id: sums
         shell: pwsh
         run: |
           $files = Get-ChildItem dist -Filter *.exe
@@ -86,7 +87,7 @@ jobs:
           # here-string has to close at column 0, which would end this YAML
           # block scalar early.
           $version = '${{ steps.meta.outputs.version }}'
-          $installer = '${{ steps.meta.outputs.installer }}'
+          $installer = '${{ steps.sums.outputs.installer }}'
           $lines = Get-Content CHANGELOG.md
           $start = $lines | Select-String -Pattern "^## \[$([regex]::Escape($version))\]" | Select-Object -First 1
           if ($start) {
