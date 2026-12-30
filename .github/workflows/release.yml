@@ -29,7 +29,7 @@ jobs:
       installer_sha256: ${{ steps.sums.outputs.installer_sha256 }}
       installer_url: ${{ steps.sums.outputs.installer_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
 
@@ -147,7 +147,7 @@ jobs:
             Write-Host '::notice::NPM_TOKEN is not set - skipping the npm publish.'
           }
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.gate.outputs.go == 'true'
         with:
           ref: ${{ needs.build.outputs.tag }}
@@ -212,7 +212,7 @@ jobs:
             Write-Host '::notice::CHOCO_API_KEY is not set (or this is a prerelease) - skipping chocolatey.'
           }
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.gate.outputs.go == 'true'
         with:
           ref: ${{ needs.build.outputs.tag }}
