@@ -1,0 +1,109 @@
+{
+  "name": "ai-swarm",
+  "version": "1.0.0",
+  "description": "A multi-grid terminal desktop app for running AI coding CLIs (Claude Code, Codex, Gemini CLI, opencode, Aider...) side by side, each in its own project folder.",
+  "main": "src/main/main.js",
+  "bin": {
+    "ai-swarm": "bin/ai-swarm.js"
+  },
+  "author": "Gopal Gautam",
+  "license": "MIT",
+  "homepage": "https://github.com/gopal-gautam/ai-swarm#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gopal-gautam/ai-swarm.git"
+  },
+  "bugs": {
+    "url": "https://github.com/gopal-gautam/ai-swarm/issues"
+  },
+  "keywords": [
+    "terminal",
+    "electron",
+    "xterm",
+    "conpty",
+    "node-pty",
+    "ai",
+    "agents",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "opencode",
+    "aider",
+    "developer-tools",
+    "windows"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "win32"
+  ],
+  "files": [
+    "src/",
+    "src/renderer/vendor/",
+    "bin/",
+    "scripts/",
+    "ai-swarm.bat",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "check": "node scripts/check.js",
+    "vendor": "node scripts/vendor.js",
+    "screenshot": "node scripts/screenshot.js",
+    "postinstall": "node scripts/vendor.js",
+    "prepack": "node scripts/vendor.js",
+    "dist": "electron-builder --win nsis portable",
+    "pack": "electron-builder --dir"
+  },
+  "dependencies": {
+    "node-pty": "^1.1.0"
+  },
+  "peerDependencies": {
+    "electron": ">=30"
+  },
+  "devDependencies": {
+    "@xterm/addon-fit": "0.10.0",
+    "@xterm/addon-search": "0.15.0",
+    "@xterm/addon-unicode11": "0.8.0",
+    "@xterm/addon-web-links": "0.11.0",
+    "@xterm/addon-webgl": "0.18.0",
+    "@xterm/xterm": "5.5.0",
+    "electron": "43.4.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "io.github.gopalgautam.aiswarm",
+    "productName": "AI Swarm",
+    "copyright": "Copyright (c) 2026 Gopal Gautam",
+    "files": [
+      "src/**/*",
+      "!**/*.map"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/node-pty/**"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AI Swarm",
+      "artifactName": "${name}-${version}-${arch}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "${name}-${version}-${arch}-portable.${ext}"
+    }
+  }
+}

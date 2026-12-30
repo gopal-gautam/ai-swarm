@@ -1,0 +1,43 @@
+name: Add an AI CLI preset
+description: Ask for a coding agent to appear in the tile dropdown
+labels: ['enhancement', 'agent-preset']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Presets live in `src/renderer/agents.js` and are a one-line change - a
+        pull request is very welcome and usually faster than an issue. See
+        [CONTRIBUTING.md](https://github.com/gopal-gautam/ai-swarm/blob/main/CONTRIBUTING.md#adding-an-agent-preset).
+
+  - type: input
+    id: name
+    attributes:
+      label: Tool name
+      placeholder: 'My Coding Agent'
+    validations:
+      required: true
+
+  - type: input
+    id: command
+    attributes:
+      label: Command that starts it
+      description: Exactly what you would type in a shell.
+      placeholder: 'mytool --interactive'
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: Homepage or install instructions
+      placeholder: 'https://...'
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: This tool is publicly available and runs as an interactive terminal program on Windows.
+          required: true

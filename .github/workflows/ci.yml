@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check (node ${{ matrix.node }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['18', '20', '22']
+    env:
+      # `npm run check` never launches the app, so skip the ~100 MB download.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run check
+
+  hygiene:
+    name: hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Batch files are CRLF
+        shell: bash
+        run: |
+          # A multi-line `if (...)` block in a .bat file parses unreliably with
+          # LF endings, and git will happily hand a contributor LF ones.
+          status=0
+          for f in $(git ls-files '*.bat' '*.cmd'); do
+            if grep -qU $'\r' "$f"; then
+              echo "ok   $f"
+            else
+              echo "FAIL $f has LF endings; .gitattributes should have pinned it to CRLF"
+              status=1
+            fi
+          done
+          exit $status
+
+      - name: No personal paths or credentials
+        shell: bash
+        run: |
+          # Cheap belt-and-braces guard: this is a public repository and the
+          # things below have no business in it.
+          patterns='C:\\Users\\|/Users/[a-z]|\.claude\.json|BEGIN [A-Z ]*PRIVATE KEY|xox[baprs]-|gh[pousr]_[A-Za-z0-9]{16,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}'
+          # .gitignore and this file both mention the patterns on purpose.
+          if git grep -nIE "$patterns" -- ':!package-lock.json' ':!.github/workflows/ci.yml' ':!.gitignore'; then
+            echo "^^ found something that should not be published"
+            exit 1
+          fi
+          echo "clean"
+
+  build:
+    name: build installers
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+
+      # Proves the release pipeline still works without waiting for a tag.
+      - run: npx electron-builder --win nsis portable --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-swarm-ci-build
+          path: |
+            dist/*.exe
+          retention-days: 7
+          if-no-files-found: error

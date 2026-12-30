@@ -1,0 +1,13 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/gopal-gautam/ai-swarm/security/advisories/new
+    about: Report privately instead of opening a public issue. See SECURITY.md.
+  - name: Question or idea
+    url: https://github.com/gopal-gautam/ai-swarm/discussions
+    about: For anything that is not a concrete bug or feature request.
+  - name: Problem with an AI CLI itself
+    url: https://github.com/gopal-gautam/ai-swarm#what-it-does
+    about: >
+      AI Swarm only launches Claude Code, Codex, Gemini CLI and friends - report
+      bugs in those tools on their own trackers.

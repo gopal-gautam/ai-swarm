@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+# Template. packaging/winget/build.ps1 stamps __VERSION__ / __SHA256__.
+PackageIdentifier: GopalGautam.AISwarm
+PackageVersion: __VERSION__
+PackageLocale: en-US
+Publisher: Gopal Gautam
+PublisherUrl: https://github.com/gopal-gautam
+PublisherSupportUrl: https://github.com/gopal-gautam/ai-swarm/issues
+PackageName: AI Swarm
+PackageUrl: https://github.com/gopal-gautam/ai-swarm
+License: MIT
+LicenseUrl: https://github.com/gopal-gautam/ai-swarm/blob/main/LICENSE
+Copyright: Copyright (c) 2026 Gopal Gautam
+CopyrightUrl: https://github.com/gopal-gautam/ai-swarm/blob/main/LICENSE
+ShortDescription: A grid of real Windows terminals for running AI coding CLIs side by side.
+Description: |-
+  AI Swarm puts many terminals on one screen, built for running AI coding CLIs
+  (Claude Code, Codex, Gemini CLI, opencode, Aider, Cursor Agent and friends)
+  side by side, each in its own project folder.
+
+  Every tile is a full ConPTY session running PowerShell, pwsh, cmd, Git Bash or
+  WSL, with full colour, resize, mouse and TUI support. Each tile has a title, a
+  working directory you set visually - clickable breadcrumbs, a folder picker, a
+  dropdown of subfolders and recent folders, or a folder dropped from File
+  Explorer - and its own command. A broadcast bar sends one prompt to every
+  terminal in the group, and the whole workspace is restored on the next launch.
+
+  The AI CLIs themselves are not bundled and must already be installed and on
+  PATH; AI Swarm only launches them.
+Moniker: ai-swarm
+Tags:
+  - ai
+  - agents
+  - claude-code
+  - conpty
+  - developer-tools
+  - electron
+  - foss
+  - terminal
+  - xterm
+ReleaseNotesUrl: https://github.com/gopal-gautam/ai-swarm/releases/tag/v__VERSION__
+Documentations:
+  - DocumentLabel: Readme
+    DocumentUrl: https://github.com/gopal-gautam/ai-swarm#readme
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

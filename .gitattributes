@@ -1,0 +1,28 @@
+# Batch files break in subtle ways with LF endings: a multi-line `if (...)`
+# block stops parsing correctly. Pin them to CRLF no matter what the
+# contributor's core.autocrlf says.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Everything else is LF in the repo and normalised on checkout.
+* text=auto
+
+*.js    text eol=lf
+*.json  text eol=lf
+*.html  text eol=lf
+*.css   text eol=lf
+*.md    text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+
+*.png   binary
+*.ico   binary
+*.jpg   binary
+*.gif   binary
+*.exe   binary
+*.node  binary
+
+# Keep generated noise out of diffs and language stats.
+package-lock.json  -diff linguist-generated
+docs/**            linguist-documentation

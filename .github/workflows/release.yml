@@ -1,0 +1,231 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)publish, e.g. v1.0.0'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build and publish GitHub release
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      installer: ${{ steps.meta.outputs.installer }}
+      installer_sha256: ${{ steps.meta.outputs.installer_sha256 }}
+      installer_url: ${{ steps.meta.outputs.installer_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Tag and package.json agree
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = if ('${{ github.event.inputs.tag }}') { '${{ github.event.inputs.tag }}' } else { '${{ github.ref_name }}' }
+          $version = $tag -replace '^v', ''
+          $pkg = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($pkg -ne $version) {
+            Write-Error "Tag $tag says $version but package.json says $pkg. Bump one of them and retag."
+            exit 1
+          }
+          "tag=$tag"         | Add-Content $env:GITHUB_OUTPUT
+          "version=$version" | Add-Content $env:GITHUB_OUTPUT
+          Write-Host "Releasing $tag"
+
+      - run: npm ci
+
+      - run: npm run check
+
+      - name: Build installer and portable exe
+        run: npx electron-builder --win nsis portable --publish never
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem dist -Filter *.exe
+          if (-not $files) { Write-Error 'electron-builder produced no .exe'; exit 1 }
+          $lines = foreach ($f in $files) {
+            $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+            Write-Host "$h  $($f.Name)"
+            "$h  $($f.Name)"
+          }
+          $lines | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+
+          $setup = $files | Where-Object { $_.Name -like '*setup*' } | Select-Object -First 1
+          $sha = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
+          $tag = '${{ steps.meta.outputs.tag }}'
+          "installer=$($setup.Name)"      | Add-Content $env:GITHUB_OUTPUT
+          "installer_sha256=$sha"         | Add-Content $env:GITHUB_OUTPUT
+          "installer_url=https://github.com/${{ github.repository }}/releases/download/$tag/$($setup.Name)" | Add-Content $env:GITHUB_OUTPUT
+
+      - name: Release notes from CHANGELOG
+        shell: pwsh
+        run: |
+          # Built as an array of lines rather than a here-string: a PowerShell
+          # here-string has to close at column 0, which would end this YAML
+          # block scalar early.
+          $version = '${{ steps.meta.outputs.version }}'
+          $installer = '${{ steps.meta.outputs.installer }}'
+          $lines = Get-Content CHANGELOG.md
+          $start = $lines | Select-String -Pattern "^## \[$([regex]::Escape($version))\]" | Select-Object -First 1
+          if ($start) {
+            $rest = $lines[$start.LineNumber..($lines.Count - 1)]
+            $end = $rest | Select-String -Pattern '^## \[' | Select-Object -First 1
+            $body = if ($end) { $rest[0..($end.LineNumber - 2)] } else { $rest }
+          } else {
+            $body = @('See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md).')
+          }
+          $footer = @(
+            '',
+            '---',
+            '',
+            '### Install',
+            '',
+            "Download ``$installer``, or the portable ``.exe`` to run it without installing.",
+            'Node.js is not needed for either. Check a download against `SHA256SUMS.txt`:',
+            '',
+            '```powershell',
+            "Get-FileHash .\$installer -Algorithm SHA256",
+            '```',
+            '',
+            'The binaries are not code-signed, so SmartScreen will warn on first run.'
+          )
+          ($body + $footer) -join "`n" | Set-Content release-notes.md -Encoding utf8
+          Write-Host '--- release notes ---'
+          Get-Content release-notes.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: AI Swarm ${{ steps.meta.outputs.version }}
+          body_path: release-notes.md
+          draft: false
+          prerelease: ${{ contains(steps.meta.outputs.version, '-') }}
+          files: |
+            dist/*.exe
+            dist/SHA256SUMS.txt
+
+  npm:
+    name: publish to npm
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write # npm provenance
+    steps:
+      - name: Is an npm token configured?
+        id: gate
+        shell: pwsh
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if ($env:NODE_AUTH_TOKEN) { 'go=true' | Add-Content $env:GITHUB_OUTPUT }
+          else {
+            'go=false' | Add-Content $env:GITHUB_OUTPUT
+            Write-Host '::notice::NPM_TOKEN is not set - skipping the npm publish.'
+          }
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.go == 'true'
+        with:
+          ref: ${{ needs.build.outputs.tag }}
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.go == 'true'
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Publish
+        if: steps.gate.outputs.go == 'true'
+        shell: pwsh
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          $tag = if ('${{ needs.build.outputs.version }}' -match '-') { 'next' } else { 'latest' }
+          npm publish --provenance --access public --tag $tag
+
+  winget:
+    name: submit to winget
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Is a winget token configured?
+        id: gate
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -n "$WINGET_TOKEN" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::WINGET_TOKEN is not set - skipping the winget submission."
+          fi
+
+      # Opens the pull request against microsoft/winget-pkgs from your fork.
+      - uses: vedantmgoyal9/winget-releaser@v2
+        if: steps.gate.outputs.go == 'true' && !contains(needs.build.outputs.version, '-')
+        with:
+          identifier: GopalGautam.AISwarm
+          version: ${{ needs.build.outputs.version }}
+          release-tag: ${{ needs.build.outputs.tag }}
+          installers-regex: '-setup\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}
+
+  chocolatey:
+    name: publish to chocolatey
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - name: Is a chocolatey key configured?
+        id: gate
+        shell: pwsh
+        env:
+          CHOCO_API_KEY: ${{ secrets.CHOCO_API_KEY }}
+        run: |
+          if ($env:CHOCO_API_KEY -and '${{ needs.build.outputs.version }}' -notmatch '-') {
+            'go=true' | Add-Content $env:GITHUB_OUTPUT
+          } else {
+            'go=false' | Add-Content $env:GITHUB_OUTPUT
+            Write-Host '::notice::CHOCO_API_KEY is not set (or this is a prerelease) - skipping chocolatey.'
+          }
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.go == 'true'
+        with:
+          ref: ${{ needs.build.outputs.tag }}
+
+      - name: Pack and push
+        if: steps.gate.outputs.go == 'true'
+        shell: pwsh
+        env:
+          CHOCO_API_KEY: ${{ secrets.CHOCO_API_KEY }}
+        run: |
+          ./packaging/chocolatey/build.ps1 `
+            -Version '${{ needs.build.outputs.version }}' `
+            -Url '${{ needs.build.outputs.installer_url }}' `
+            -Sha256 '${{ needs.build.outputs.installer_sha256 }}' `
+            -OutDir "$env:RUNNER_TEMP/choco"
+          $nupkg = Get-ChildItem "$env:RUNNER_TEMP/choco" -Filter *.nupkg | Select-Object -First 1
+          choco push $nupkg.FullName --source https://push.chocolatey.org/ --api-key $env:CHOCO_API_KEY

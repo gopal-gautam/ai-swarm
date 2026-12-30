@@ -1,0 +1,104 @@
+name: Bug report
+description: Something in AI Swarm does not work the way it should
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Terminal bugs are usually about *which program*
+        was running in the tile and *what it had turned on*, so the more of the
+        detail below you can fill in, the faster this gets fixed.
+
+  - type: input
+    id: version
+    attributes:
+      label: AI Swarm version
+      description: 'Help > About, or `ai-swarm --version`'
+      placeholder: '1.0.0'
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options:
+        - Installer (.exe from a release)
+        - Portable .exe
+        - winget
+        - Chocolatey
+        - npm (npm i -g ai-swarm)
+        - From source (npm start / ai-swarm.bat)
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: 'Run `winver`, or `[Environment]::OSVersion.Version` in PowerShell'
+      placeholder: 'Windows 11 23H2 (10.0.22631)'
+    validations:
+      required: true
+
+  - type: input
+    id: shell
+    attributes:
+      label: Which shell was the tile running?
+      placeholder: 'PowerShell 7 / Windows PowerShell / cmd / Git Bash / WSL'
+    validations:
+      required: true
+
+  - type: input
+    id: agent
+    attributes:
+      label: Which AI CLI was running in the tile, if any?
+      description: Include its version if you have it - these tools change fast.
+      placeholder: 'Claude Code 2.1.239'
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open two tiles
+        2. Start `claude` in the left one
+        3. Right-click to paste a four-line block
+        4. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Screenshots of the terminal are genuinely useful here - drag them in.
+    validations:
+      required: true
+
+  - type: textarea
+    id: console
+    attributes:
+      label: Console output
+      description: >
+        Run with `ai-swarm --dev` (or `npm run dev`) to get DevTools, and paste
+        anything red from the Console tab. This is automatically formatted as
+        code, no backticks needed.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+        - label: I am on Windows 10 1809 or newer (older builds have no ConPTY).
+          required: true

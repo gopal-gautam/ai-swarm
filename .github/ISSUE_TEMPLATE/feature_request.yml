@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest an improvement to AI Swarm
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: >
+        Describe the situation rather than the solution - what you were doing,
+        and where AI Swarm got in the way.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like it to do instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What have you tried, or what else would work?
+      description: Existing workarounds, or other designs you considered and rejected.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+        - label: >
+            This is about AI Swarm itself, not about one of the AI CLIs it
+            launches (those have their own trackers).
+          required: true

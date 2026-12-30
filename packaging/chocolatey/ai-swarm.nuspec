@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>ai-swarm</id>
+    <!-- Replaced at pack time by packaging/chocolatey/build.ps1. -->
+    <version>0.0.0</version>
+    <packageSourceUrl>https://github.com/gopal-gautam/ai-swarm/tree/main/packaging/chocolatey</packageSourceUrl>
+    <owners>gopal-gautam</owners>
+
+    <title>AI Swarm</title>
+    <authors>Gopal Gautam</authors>
+    <projectUrl>https://github.com/gopal-gautam/ai-swarm</projectUrl>
+    <projectSourceUrl>https://github.com/gopal-gautam/ai-swarm</projectSourceUrl>
+    <docsUrl>https://github.com/gopal-gautam/ai-swarm#readme</docsUrl>
+    <bugTrackerUrl>https://github.com/gopal-gautam/ai-swarm/issues</bugTrackerUrl>
+    <licenseUrl>https://github.com/gopal-gautam/ai-swarm/blob/main/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <releaseNotes>https://github.com/gopal-gautam/ai-swarm/releases</releaseNotes>
+
+    <tags>terminal electron xterm conpty ai agents claude-code codex gemini-cli aider developer-tools foss</tags>
+    <summary>A grid of real Windows terminals for running AI coding CLIs side by side.</summary>
+    <description><![CDATA[
+**AI Swarm** puts many terminals on one screen, built for running AI coding CLIs
+(Claude Code, Codex, Gemini CLI, opencode, Aider, Cursor Agent and friends) side
+by side, each in its own project folder.
+
+* **Grid of real terminals.** Every tile is a full ConPTY session running
+  PowerShell, pwsh, cmd, Git Bash or WSL, with full colour, resize, mouse and
+  TUI support.
+* **Set the working directory visually.** Clickable breadcrumbs, a folder
+  picker, a dropdown of subfolders and recent folders, and drag-and-drop from
+  File Explorer.
+* **A title and a command per terminal.** Pick an AI CLI from the dropdown or
+  type any command. `Run all` starts every configured agent at once.
+* **Broadcast bar.** Type a prompt once and send it to every terminal in the
+  group - the same task handed to several agents, or the same command run in
+  several repositories.
+* **Persistent workspace.** Tiles, titles, folders, commands, grid shape, fonts
+  and window size come back on the next launch.
+
+The AI CLIs themselves are not bundled and must already be installed and on
+PATH. AI Swarm only launches them.
+
+Requires Windows 10 1809+ or Windows 11 for ConPTY.
+]]></description>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>
